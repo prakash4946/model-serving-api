@@ -1,0 +1,76 @@
+{
+  "data": "synthetic training data (seeded); load test on localhost",
+  "model_version": "churn-logistic-v1 (synthetic training data)",
+  "train_accuracy_synthetic": 0.8067,
+  "health": {
+    "status_code": 200,
+    "body": {
+      "status": "ok",
+      "model_version": "churn-logistic-v1 (synthetic training data)",
+      "uptime_seconds": 0.108,
+      "requests_served": 1,
+      "predictions_served": 0
+    }
+  },
+  "single_predict": {
+    "status_code": 200,
+    "body": {
+      "churn_probability": 0.6395,
+      "prediction": 1,
+      "model_version": "churn-logistic-v1 (synthetic training data)"
+    },
+    "request_features": {
+      "age": 41,
+      "income_k": 72,
+      "tenure_months": 18,
+      "monthly_spend": 95,
+      "support_tickets": 3
+    }
+  },
+  "batch_predict": {
+    "status_code": 200,
+    "body": {
+      "predictions": [
+        {
+          "churn_probability": 0.6395,
+          "prediction": 1,
+          "model_version": "churn-logistic-v1 (synthetic training data)"
+        },
+        {
+          "churn_probability": 0.0403,
+          "prediction": 0,
+          "model_version": "churn-logistic-v1 (synthetic training data)"
+        }
+      ],
+      "count": 2
+    }
+  },
+  "invalid_request": {
+    "status_code": 400,
+    "body": {
+      "error": "validation failed",
+      "details": [
+        "age=12 outside accepted range [18, 100]",
+        "income_k must be a number, got str",
+        "missing feature: tenure_months",
+        "missing feature: monthly_spend",
+        "missing feature: support_tickets"
+      ]
+    }
+  },
+  "load_test": {
+    "n_requests": 200,
+    "concurrency": 10,
+    "errors": 0,
+    "wall_seconds": 1.0176,
+    "throughput_req_per_sec": 196.5,
+    "latency_ms": {
+      "mean": 50.116,
+      "p50": 59.278,
+      "p95": 99.136,
+      "p99": 110.788,
+      "max": 134.428
+    },
+    "note": "localhost loopback, single process, this machine only"
+  }
+}

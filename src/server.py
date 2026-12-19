@@ -7,6 +7,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .service import PredictionService
 
 
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+    # Default listen backlog is 5; under concurrent load that queues/refuses
+    # connections and shows up as ~1s tail latency. Raise it.
+    request_queue_size = 128
+
+
 def make_server(service: PredictionService, host: str = "127.0.0.1",
                 port: int = 8000) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
@@ -46,7 +53,7 @@ def make_server(service: PredictionService, host: str = "127.0.0.1",
         def log_message(self, *args):  # keep demo/test output clean
             pass
 
-    return ThreadingHTTPServer((host, port), Handler)
+    return _Server((host, port), Handler)
 
 
 def serve(host: str = "0.0.0.0", port: int = 8000) -> None:
