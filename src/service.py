@@ -10,6 +10,8 @@ import time
 from .model import FEATURE_NAMES, FEATURE_SCHEMA, ChurnModel
 
 MAX_BATCH = 100
+MAX_PATH_CHARS = 2048
+MAX_REPORTED_INSTANCE_ERRORS = 20
 
 
 class PredictionService:
@@ -21,6 +23,8 @@ class PredictionService:
 
     def handle(self, method: str, path: str, payload=None) -> tuple[int, dict]:
         self.request_count += 1
+        if not isinstance(path, str) or len(path) > MAX_PATH_CHARS:
+            return 414, {"error": "path too long"}
         path = path.split("?")[0].rstrip("/") or "/"
         if path == "/health":
             if method != "GET":
@@ -39,7 +43,8 @@ class PredictionService:
             return 200, {"features": {k: {"min": v[0], "max": v[1]}
                                       for k, v in FEATURE_SCHEMA.items()},
                          "example": {name: 1 for name in FEATURE_NAMES}}
-        return 404, {"error": f"unknown path: {path}",
+        # Fixed message: never echo an attacker-controlled path back.
+        return 404, {"error": "unknown path",
                      "available": ["/health", "/predict", "/schema"]}
 
     def _predict(self, payload) -> tuple[int, dict]:
@@ -59,8 +64,12 @@ class PredictionService:
                 else:
                     predictions.append(self.model.predict_one(features))
             if errors:
-                return 400, {"error": "validation failed for some instances",
-                             "instance_errors": errors}
+                reported = dict(list(errors.items())[:MAX_REPORTED_INSTANCE_ERRORS])
+                body = {"error": "validation failed for some instances",
+                        "instance_errors": reported}
+                if len(errors) > len(reported):
+                    body["instance_errors_truncated"] = True
+                return 400, body
             self.prediction_count += len(predictions)
             return 200, {"predictions": predictions, "count": len(predictions)}
         if "features" in payload:  # single mode

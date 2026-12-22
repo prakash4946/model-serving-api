@@ -6,6 +6,8 @@ artifact instead -- see the mlops-pipeline project for that side.
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 # name -> (min, max) accepted range; also the request-validation schema.
@@ -69,11 +71,18 @@ class ChurnModel:
                 errors.append(f"{name} must be a number, got {type(value).__name__}")
                 continue
             lo, hi = FEATURE_SCHEMA[name]
-            if not lo <= float(value) <= hi:
-                errors.append(f"{name}={value} outside accepted range [{lo}, {hi}]")
-        for name in features:
-            if name not in FEATURE_SCHEMA:
-                errors.append(f"unknown feature: {name}")
+            # Compare without float(value): a huge JSON int would raise
+            # OverflowError there, and NaN/inf must not slip through.
+            # The offending value is not echoed (it can be enormous).
+            if isinstance(value, float) and not math.isfinite(value):
+                errors.append(f"{name} must be a finite number")
+            elif not lo <= value <= hi:
+                errors.append(f"{name} outside accepted range [{lo}, {hi}]")
+        unknown = [name for name in features if name not in FEATURE_SCHEMA]
+        for name in unknown[:5]:
+            errors.append(f"unknown feature: {str(name)[:64]}")
+        if len(unknown) > 5:
+            errors.append(f"and {len(unknown) - 5} more unknown features")
         return errors
 
     def predict_one(self, features: dict) -> dict:
