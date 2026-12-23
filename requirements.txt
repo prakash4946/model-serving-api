@@ -1,2 +1,2 @@
-numpy>=1.26
+numpy>=2.5.5
 # optional, not required: fastapi, uvicorn (see fastapi_app.py)
